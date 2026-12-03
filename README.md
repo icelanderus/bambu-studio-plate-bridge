@@ -113,8 +113,10 @@ No Visual Studio required — Windows already ships with the .NET Framework C# c
 
 ## Credits
 
-Created, designed, and tested by **Ilya Tsuprun** in collaboration with **Google Antigravity** (AI coding assistant).
+Created, designed, and tested by **Ilya Tsuprun** using AI coding tools.
 
 - **MakerWorld**: [https://makerworld.com/en/@LLiyaTsiprio](https://makerworld.com/en/@LLiyaTsiprio)
 - **LinkedIn**: [https://www.linkedin.com/in/ilya-tsuprun/](https://www.linkedin.com/in/ilya-tsuprun/)
 - **License**: [MIT](LICENSE)
+
+> *Disclaimer: This is an independent, unofficial community tool and is not affiliated with, endorsed by, or sponsored by Bambu Lab. "Bambu Studio" is a trademark of Bambu Lab.*

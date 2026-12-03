@@ -1939,7 +1939,7 @@ public class BambuPlateBridge : Window
                 {
                     MessageBox.Show(
                         "Bambu Studio Plate Bridge v2.1\n\n" +
-                        "Created by Ilya Tsuprun in collaboration with Google Antigravity.\n\n" +
+                        "Created by Ilya Tsuprun using AI coding tools.\n\n" +
                         "MakerWorld: " + AuthorMakerWorldUrl + "\n" +
                         "LinkedIn: " + AuthorLinkedInUrl,
                         "About Bambu Studio Plate Bridge",

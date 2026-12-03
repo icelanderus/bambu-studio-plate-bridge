@@ -4,7 +4,7 @@
 ========================================================================
 
 Created, designed, and tested by Ilya Tsuprun
-in collaboration with Google Antigravity (AI coding assistant).
+using AI coding tools.
 
 GitHub:     https://github.com/icelanderus/bambu-studio-plate-bridge
 MakerWorld: https://makerworld.com/en/@LLiyaTsiprio
@@ -47,3 +47,5 @@ Automatic backups of target .3mf files are saved before every paste
 (Tray icon -> Open Backups Folder).
 
 License: MIT License (Copyright 2026 Ilya Tsuprun)
+Disclaimer: Independent, unofficial community tool. Not affiliated with
+or endorsed by Bambu Lab. "Bambu Studio" is a trademark of Bambu Lab.
