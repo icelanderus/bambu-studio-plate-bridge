@@ -87,6 +87,8 @@ public class BambuPlateBridge : Window
 
     private DispatcherTimer trackTimer;
     private DispatcherTimer toastTimer;
+    private DispatcherTimer loadingTimer;
+    private Stopwatch loadingStopwatch;
     private Forms.NotifyIcon trayIcon;
 
     private IntPtr currentBambuHwnd = IntPtr.Zero;
@@ -99,6 +101,18 @@ public class BambuPlateBridge : Window
     private Button btnClear;
     private TextBlock toastText;
     private Border toastBorder;
+    private Border loadingBorder;
+    private TextBlock loadingStepText;
+    private TextBlock loadingElapsedText;
+    private TextBlock loadingHintText;
+    private Canvas loadingTrackCanvas;
+    private Border loadingFillBar;
+    private Border loadingPulseBar;
+    private double loadingTargetProgress = 0.0;
+    private double loadingDisplayProgress = 0.0;
+    private double loadingPulsePhase = 0.0;
+    private double loadingLargeFileMb = 0.0;
+    private const double LoadingTrackWidth = 244.0;
     private Popup platePickerPopup;
     private WrapPanel platePickerPanel;
     private TextBlock pickerHeader;
@@ -152,6 +166,7 @@ public class BambuPlateBridge : Window
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(6, 4, 6, 4),
+            HorizontalAlignment = HorizontalAlignment.Right,
             Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 12, ShadowDepth = 2, Opacity = 0.55 }
         };
 
@@ -243,6 +258,112 @@ public class BambuPlateBridge : Window
         toastBorder.Child = toastText;
         root.Children.Add(toastBorder);
 
+        // Live Loading Progress Panel under pill (stays visible during entire Copy/Paste)
+        loadingBorder = new Border
+        {
+            Background = new SolidColorBrush(Color.FromArgb(244, 24, 26, 30)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(0, 174, 66)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(7),
+            Padding = new Thickness(10, 7, 10, 8),
+            Margin = new Thickness(0, 5, 0, 0),
+            Width = LoadingTrackWidth + 22,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Visibility = Visibility.Collapsed,
+            Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 12, ShadowDepth = 2, Opacity = 0.55 }
+        };
+
+        var loadingStack = new StackPanel { Orientation = Orientation.Vertical };
+
+        var loadingTopRow = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 6) };
+        loadingElapsedText = new TextBlock
+        {
+            Foreground = new SolidColorBrush(Color.FromRgb(154, 162, 174)),
+            FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 11,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(8, 0, 0, 0),
+            Text = "0.0s"
+        };
+        DockPanel.SetDock(loadingElapsedText, Dock.Right);
+        loadingTopRow.Children.Add(loadingElapsedText);
+
+        loadingStepText = new TextBlock
+        {
+            Foreground = Brushes.White,
+            FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 11.5,
+            FontWeight = FontWeights.SemiBold,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center,
+            Text = "Working..."
+        };
+        loadingTopRow.Children.Add(loadingStepText);
+        loadingStack.Children.Add(loadingTopRow);
+
+        var trackBorder = new Border
+        {
+            Width = LoadingTrackWidth,
+            Height = 6,
+            Background = new SolidColorBrush(Color.FromRgb(44, 47, 54)),
+            CornerRadius = new CornerRadius(3),
+            ClipToBounds = true
+        };
+        loadingTrackCanvas = new Canvas
+        {
+            Width = LoadingTrackWidth,
+            Height = 6,
+            ClipToBounds = true
+        };
+        loadingFillBar = new Border
+        {
+            Width = 24,
+            Height = 6,
+            CornerRadius = new CornerRadius(3),
+            Background = new LinearGradientBrush(
+                Color.FromRgb(0, 152, 58),
+                Color.FromRgb(0, 206, 82),
+                0)
+        };
+        Canvas.SetLeft(loadingFillBar, 0);
+        Canvas.SetTop(loadingFillBar, 0);
+        loadingTrackCanvas.Children.Add(loadingFillBar);
+
+        loadingPulseBar = new Border
+        {
+            Width = 56,
+            Height = 6,
+            CornerRadius = new CornerRadius(3),
+            Background = new LinearGradientBrush(
+                new GradientStopCollection
+                {
+                    new GradientStop(Color.FromArgb(0, 145, 255, 185), 0.0),
+                    new GradientStop(Color.FromArgb(200, 145, 255, 185), 0.5),
+                    new GradientStop(Color.FromArgb(0, 145, 255, 185), 1.0)
+                }, 0)
+        };
+        Canvas.SetLeft(loadingPulseBar, -56);
+        Canvas.SetTop(loadingPulseBar, 0);
+        loadingTrackCanvas.Children.Add(loadingPulseBar);
+
+        trackBorder.Child = loadingTrackCanvas;
+        loadingStack.Children.Add(trackBorder);
+
+        loadingHintText = new TextBlock
+        {
+            Foreground = new SolidColorBrush(Color.FromRgb(226, 184, 92)),
+            FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 10.5,
+            Margin = new Thickness(0, 5, 0, 0),
+            TextWrapping = TextWrapping.Wrap,
+            Visibility = Visibility.Collapsed,
+            Text = ""
+        };
+        loadingStack.Children.Add(loadingHintText);
+
+        loadingBorder.Child = loadingStack;
+        root.Children.Add(loadingBorder);
+
         // Visual Plate Picker Popup (for multi-plate projects)
         platePickerPopup = new Popup
         {
@@ -297,6 +418,10 @@ public class BambuPlateBridge : Window
             toastTimer.Stop();
             toastBorder.Visibility = Visibility.Collapsed;
         };
+
+        loadingStopwatch = new Stopwatch();
+        loadingTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
+        loadingTimer.Tick += OnLoadingTick;
     }
 
     private Button CreatePillButton(string text, string bgHex, string hoverHex, string fgHex)
@@ -391,6 +516,8 @@ public class BambuPlateBridge : Window
 
     private void ShowToast(string msg, bool isError)
     {
+        if (loadingBorder != null)
+            loadingBorder.Visibility = Visibility.Collapsed;
         toastBorder.BorderBrush = isError
             ? new SolidColorBrush(Color.FromRgb(220, 68, 68))
             : new SolidColorBrush(Color.FromRgb(0, 174, 66));
@@ -398,6 +525,118 @@ public class BambuPlateBridge : Window
         toastBorder.Visibility = Visibility.Visible;
         toastTimer.Stop();
         toastTimer.Start();
+    }
+
+    private static long GetFileSizeBytes(string path)
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(path) && File.Exists(path))
+                return new FileInfo(path).Length;
+        }
+        catch {}
+        return 0;
+    }
+
+    private void SetToolbarBusyVisual(bool busy)
+    {
+        if (btnCopy != null)
+        {
+            btnCopy.IsEnabled = !busy;
+            btnCopy.Opacity = busy ? 0.55 : 1.0;
+        }
+        if (btnPaste != null)
+        {
+            btnPaste.IsEnabled = !busy;
+            btnPaste.Opacity = busy ? 0.55 : 1.0;
+        }
+        if (btnClear != null)
+        {
+            btnClear.IsEnabled = !busy;
+            btnClear.Opacity = busy ? 0.55 : 1.0;
+        }
+        this.Cursor = busy ? Cursors.Wait : Cursors.Arrow;
+    }
+
+    private void StartLoading(string step, double initialProgress, long fileBytes = 0)
+    {
+        toastTimer.Stop();
+        toastBorder.Visibility = Visibility.Collapsed;
+
+        loadingLargeFileMb = fileBytes > 0 ? (fileBytes / (1024.0 * 1024.0)) : 0.0;
+        loadingTargetProgress = Math.Max(0.08, Math.Min(0.95, initialProgress));
+        loadingDisplayProgress = Math.Max(0.06, loadingTargetProgress * 0.5);
+        loadingPulsePhase = 0.0;
+        loadingStepText.Text = step;
+        loadingElapsedText.Text = "0.0s";
+        UpdateLoadingHint(0.0);
+
+        loadingFillBar.Width = Math.Max(14.0, LoadingTrackWidth * loadingDisplayProgress);
+        Canvas.SetLeft(loadingPulseBar, -56);
+        loadingBorder.Visibility = Visibility.Visible;
+        SetToolbarBusyVisual(true);
+
+        loadingStopwatch.Restart();
+        loadingTimer.Start();
+    }
+
+    private void UpdateLoading(string step, double progress, long fileBytes = -1)
+    {
+        if (fileBytes >= 0)
+            loadingLargeFileMb = fileBytes / (1024.0 * 1024.0);
+        if (!string.IsNullOrEmpty(step))
+            loadingStepText.Text = step;
+        loadingTargetProgress = Math.Max(loadingTargetProgress, Math.Min(0.98, progress));
+        UpdateLoadingHint(loadingStopwatch.IsRunning ? loadingStopwatch.Elapsed.TotalSeconds : 0.0);
+    }
+
+    private void StopLoading()
+    {
+        if (loadingTimer != null) loadingTimer.Stop();
+        if (loadingStopwatch != null) loadingStopwatch.Stop();
+        if (loadingBorder != null) loadingBorder.Visibility = Visibility.Collapsed;
+        SetToolbarBusyVisual(false);
+    }
+
+    private void UpdateLoadingHint(double elapsedSec)
+    {
+        if (loadingLargeFileMb >= 25.0)
+        {
+            loadingHintText.Text = string.Format(
+                "Large project ({0:0} MB) — hang tight, processing...",
+                loadingLargeFileMb);
+            loadingHintText.Visibility = Visibility.Visible;
+        }
+        else if (elapsedSec >= 2.5)
+        {
+            loadingHintText.Text = "Still working — Bambu Studio is updating the project...";
+            loadingHintText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            loadingHintText.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void OnLoadingTick(object sender, EventArgs e)
+    {
+        double sec = loadingStopwatch.Elapsed.TotalSeconds;
+        loadingElapsedText.Text = sec < 10.0
+            ? string.Format("{0:0.0}s", sec)
+            : string.Format("{0:0}s", Math.Floor(sec));
+
+        // Smoothly ease toward target progress, plus subtle forward creep so it never looks stalled
+        double creepTarget = Math.Min(0.95, loadingTargetProgress + Math.Min(0.12, sec * 0.015));
+        if (loadingDisplayProgress < creepTarget)
+            loadingDisplayProgress += (creepTarget - loadingDisplayProgress) * 0.14;
+        loadingFillBar.Width = Math.Max(14.0, LoadingTrackWidth * Math.Min(1.0, loadingDisplayProgress));
+
+        // Continuous animated green shimmer sweeping smoothly across the bar
+        loadingPulsePhase = (loadingPulsePhase + 0.032) % 1.0;
+        double pulseX = -56.0 + loadingPulsePhase * (LoadingTrackWidth + 56.0);
+        Canvas.SetLeft(loadingPulseBar, pulseX);
+
+        UpdateLoadingHint(sec);
     }
 
     private double GetDpiScale()
@@ -1014,7 +1253,7 @@ public class BambuPlateBridge : Window
         {
             string stdout = proc.StandardOutput.ReadToEnd();
             string stderr = proc.StandardError.ReadToEnd();
-            proc.WaitForExit(30000);
+            proc.WaitForExit(90000);
             if (!string.IsNullOrWhiteSpace(stdout)) return stdout.Trim();
             throw new Exception(string.IsNullOrWhiteSpace(stderr) ? "Python engine failed" : stderr.Trim());
         }
@@ -1265,13 +1504,14 @@ public class BambuPlateBridge : Window
         if (string.IsNullOrEmpty(filePath) && !IsUntitledTitle(cleanTitle) && IsWindowDirty(targetHwnd))
         {
             isBusy = true;
-            ShowToast("Saving project...", false);
+            StartLoading("Saving project...", 0.25);
             try
             {
                 filePath = await Task.Run(() => TrySaveAndResolveNamedPath(targetHwnd, targetPid, false));
             }
             finally
             {
+                StopLoading();
                 isBusy = false;
             }
         }
@@ -1284,7 +1524,8 @@ public class BambuPlateBridge : Window
         }
 
         isBusy = true;
-        ShowToast("Reading plates...", false);
+        long srcBytes = GetFileSizeBytes(filePath);
+        StartLoading(IsWindowDirty(targetHwnd) ? "Saving project..." : "Reading plates...", 0.25, srcBytes);
 
         try
         {
@@ -1292,10 +1533,12 @@ public class BambuPlateBridge : Window
             bool saved = await Task.Run(() => AutoSaveIfDirty(targetHwnd, targetPid, filePath, out activePath));
             if (!saved || string.IsNullOrEmpty(activePath))
             {
+                StopLoading();
                 ShowToast("Could not auto-save project — press Ctrl+S first", true);
                 return;
             }
             filePath = activePath;
+            UpdateLoading("Inspecting plates...", 0.55, GetFileSizeBytes(filePath));
 
             // Clear old thumbnails
             foreach (var f in Directory.GetFiles(ThumbsDir, "*.png"))
@@ -1313,8 +1556,8 @@ public class BambuPlateBridge : Window
 
             if (platesObj == null || platesObj.Count == 0)
             {
+                StopLoading();
                 ShowToast("No plates found in this .3mf file", true);
-                isBusy = false;
                 return;
             }
 
@@ -1323,21 +1566,23 @@ public class BambuPlateBridge : Window
                 var p0 = platesObj[0] as Dictionary<string, object>;
                 int pidNum = Convert.ToInt32(p0["plater_id"]);
                 await ExtractPlateAsync(filePath, pidNum);
-                isBusy = false;
                 SetForegroundWindow(targetHwnd);
                 return;
             }
 
-            // Multiple plates: show visual thumbnail picker right inside Bambu Studio!
+            // Multiple plates: hide loading bar and show visual thumbnail picker right inside Bambu Studio!
+            StopLoading();
             ShowPlatePicker(filePath, platesObj, targetHwnd);
         }
         catch (Exception ex)
         {
             Log("OnCopyPlateClick error: " + ex);
+            StopLoading();
             ShowToast("Copy failed: " + ex.Message, true);
         }
         finally
         {
+            StopLoading();
             isBusy = false;
         }
     }
@@ -1446,6 +1691,7 @@ public class BambuPlateBridge : Window
                     pickerOpen = false;
                     if (isBusy) return;
                     isBusy = true;
+                    StartLoading("Cloning Plate " + chosenPid + "...", 0.40, GetFileSizeBytes(filePath));
                     try
                     {
                         await ExtractPlateAsync(filePath, chosenPid);
@@ -1453,10 +1699,12 @@ public class BambuPlateBridge : Window
                     catch (Exception ex)
                     {
                         Log("Picker ExtractPlateAsync error: " + ex);
+                        StopLoading();
                         ShowToast("Copy failed: " + ex.Message, true);
                     }
                     finally
                     {
+                        StopLoading();
                         isBusy = false;
                         SetForegroundWindow(returnHwnd);
                     }
@@ -1472,12 +1720,13 @@ public class BambuPlateBridge : Window
 
     private async Task ExtractPlateAsync(string srcFile, int platerId)
     {
-        ShowToast("Copying Plate " + platerId + "...", false);
+        UpdateLoading("Cloning Plate " + platerId + "...", 0.78, GetFileSizeBytes(srcFile));
         string resJson = await Task.Run(() =>
             RunPythonEngine(string.Format("extract \"{0}\" {1} \"{2}\"", srcFile, platerId, Clip3mf))
         );
         var ser = new JavaScriptSerializer();
         var res = ser.Deserialize<Dictionary<string, object>>(resJson);
+        StopLoading();
         if (res.ContainsKey("ok") && Convert.ToBoolean(res["ok"]))
         {
             hasClipboard = true;
@@ -1518,11 +1767,16 @@ public class BambuPlateBridge : Window
         Log("OnPastePlateClick pid=" + targetPid + " title=" + title + " isUntitled=" + isUntitled);
 
         isBusy = true;
-        ShowToast(isUntitled ? "Auto-saving project & pasting plate..." : "Saving & pasting plate...", false);
+        string initialTargetPath = ResolveActive3mfPath(targetPid, title);
+        long initialBytes = GetFileSizeBytes(initialTargetPath);
+        StartLoading(
+            isUntitled ? "Auto-saving Untitled project..." : "Saving target project...",
+            0.18,
+            initialBytes);
 
         try
         {
-            string targetPath = ResolveActive3mfPath(targetPid, title);
+            string targetPath = initialTargetPath;
             Log("Resolved targetPath=" + (targetPath ?? "<null>"));
 
             if (string.IsNullOrEmpty(targetPath))
@@ -1538,9 +1792,11 @@ public class BambuPlateBridge : Window
                     }
                     else if (wasCleanEmpty)
                     {
+                        UpdateLoading("Opening cloned plate...", 0.78, GetFileSizeBytes(Clip3mf));
                         string standalone = Path.Combine(WorkDir, "Pasted_Plate_" + DateTime.Now.ToString("HHmmss") + ".3mf");
                         File.Copy(Clip3mf, standalone, true);
                         bool replaced = await Task.Run(() => ReloadProjectInTargetWindow(targetHwnd, targetPid, standalone));
+                        StopLoading();
                         if (replaced)
                             ShowToast("Pasted plate into target window!", false);
                         else
@@ -1549,6 +1805,7 @@ public class BambuPlateBridge : Window
                     }
                     else
                     {
+                        StopLoading();
                         ShowToast("Could not auto-save Untitled — press Ctrl+S once, then Paste Plate", true);
                         return;
                     }
@@ -1560,6 +1817,7 @@ public class BambuPlateBridge : Window
 
                     if (string.IsNullOrEmpty(resolvedAfterSave))
                     {
+                        StopLoading();
                         ShowToast("Could not locate .3mf path — save via File > Save As first", true);
                         return;
                     }
@@ -1573,13 +1831,21 @@ public class BambuPlateBridge : Window
                 bool savedOk = await Task.Run(() => AutoSaveIfDirty(targetHwnd, targetPid, targetPath, out savedPath));
                 if (!savedOk || string.IsNullOrEmpty(savedPath))
                 {
+                    StopLoading();
                     ShowToast("Could not auto-save target project — press Ctrl+S manually", true);
                     return;
                 }
                 targetPath = savedPath;
             }
 
-            // 2. Surgically merge copied plate into target .3mf
+            // 2. Surgically merge copied plate + all settings/filaments into target .3mf
+            long targetBytes = GetFileSizeBytes(targetPath);
+            double targetMb = targetBytes / (1024.0 * 1024.0);
+            string mergeLabel = targetMb >= 25.0
+                ? string.Format("Merging into {0:0} MB project...", targetMb)
+                : "Merging plate & settings...";
+            UpdateLoading(mergeLabel, 0.55, targetBytes);
+
             Log("Merging clip into targetPath=" + targetPath);
             string resJson = await Task.Run(() =>
                 RunPythonEngine(string.Format("paste \"{0}\" \"{1}\" \"{2}\"", Clip3mf, targetPath, BackupDir))
@@ -1590,29 +1856,45 @@ public class BambuPlateBridge : Window
             if (!res.ContainsKey("ok") || !Convert.ToBoolean(res["ok"]))
             {
                 string err = res.ContainsKey("error") ? res["error"].ToString() : "Merge failed";
+                StopLoading();
                 ShowToast("Paste failed: " + err, true);
                 return;
             }
 
             int newPlateId = Convert.ToInt32(res["new_plater_id"]);
             int pastedObjs = Convert.ToInt32(res["pasted_objects"]);
+            int filAdded = res.ContainsKey("filaments_added") ? Convert.ToInt32(res["filaments_added"]) : 0;
+            int brimEars = res.ContainsKey("brim_ears_copied") ? Convert.ToInt32(res["brim_ears_copied"]) : 0;
+            int layerH = res.ContainsKey("layer_heights_copied") ? Convert.ToInt32(res["layer_heights_copied"]) : 0;
 
-            ShowToast(string.Format("Pasted as Plate {0} ({1} obj) — refreshing plate...", newPlateId, pastedObjs), false);
+            UpdateLoading(string.Format("Reloading Plate {0} in Bambu Studio...", newPlateId), 0.84, GetFileSizeBytes(targetPath));
 
             // 3. Refresh target Bambu Studio window in-place via Ctrl+O (fallback: close & reopen)
             bool reloaded = await Task.Run(() => ReloadProjectInTargetWindow(targetHwnd, targetPid, targetPath));
+            StopLoading();
             if (reloaded)
-                ShowToast(string.Format("Done! Plate {0} pasted ({1} obj)", newPlateId, pastedObjs), false);
+            {
+                var extras = new List<string>();
+                extras.Add(pastedObjs == 1 ? "1 obj" : pastedObjs + " obj");
+                if (filAdded > 0) extras.Add(filAdded == 1 ? "+1 filament" : "+" + filAdded + " filaments");
+                if (brimEars > 0) extras.Add("brim ears");
+                if (layerH > 0) extras.Add("var layer height");
+                ShowToast(string.Format("Done! Plate {0} cloned ({1})", newPlateId, string.Join(", ", extras)), false);
+            }
             else
+            {
                 ShowToast("Could not refresh window — reopen saved .3mf manually", true);
+            }
         }
         catch (Exception ex)
         {
             Log("OnPastePlateClick error: " + ex);
+            StopLoading();
             ShowToast("Paste error: " + ex.Message, true);
         }
         finally
         {
+            StopLoading();
             isBusy = false;
         }
     }
@@ -1656,7 +1938,7 @@ public class BambuPlateBridge : Window
                 else
                 {
                     MessageBox.Show(
-                        "Bambu Studio Plate Bridge v2.0\n\n" +
+                        "Bambu Studio Plate Bridge v2.1\n\n" +
                         "Created by Ilya Tsuprun in collaboration with Google Antigravity.\n\n" +
                         "MakerWorld: " + AuthorMakerWorldUrl + "\n" +
                         "LinkedIn: " + AuthorLinkedInUrl,

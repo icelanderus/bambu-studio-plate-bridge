@@ -33,7 +33,10 @@ Bambu Studio lets you copy individual objects between windows (`Ctrl+C` / `Ctrl+
 
 ## Features
 
-- **Full-fidelity plate copy & paste** — Preserves meshes, transforms/coordinates, multi-color painting (`paint_color`), modifiers, negative parts, assemblies, per-object overrides, and plate metadata.
+- **True 100% plate cloning** — Preserves 3D meshes, transforms/coordinates, multi-color painting (`paint_color`), modifiers, negative parts, assemblies, **outer brim & differing global print overrides** (brim, supports, infill, walls, speeds) without altering the target's other plates.
+- **Painted brim ears, variable layer height & custom G-code** — Remaps object ordinals cleanly across `Metadata/brim_ear_points.txt` (with automatic v0 → v1 format upgrade), `Metadata/layer_heights_profile.txt`, and `Metadata/custom_gcode_per_layer.xml`.
+- **Automatic filament & material cloning** — Copies missing filaments, colors, and materials (e.g. **TPU**, PETG, custom PLA colors) into the target project's `project_settings.config`, resizing flush matrices and remapping object/part extruder slots automatically.
+- **Up to 50× faster on heavy `.3mf` files + live loading bar** — Uses zero-recompression raw ZIP entry copying (merging into a 106 MB 15-plate project takes ~0.4 seconds!) paired with an animated green progress bar, live elapsed timer, and large-file indicator right under the floating toolbar.
 - **Instant in-place refresh (`Ctrl+O`)** — Reloads the updated `.3mf` directly inside Window 2 without closing Bambu Studio, without a splash screen, and without spawning extra windows.
 - **Works with saved `.3mf` AND unsaved `* Untitled` windows** — Even if Window 2 was opened from a raw `.stl` and hasn't been saved as `.3mf` yet, Bambu Studio Plate Bridge automatically saves it to a temporary `.3mf`, merges the copied plate cleanly, and refreshes Window 2 in place.
 - **Visual multi-plate picker** — When copying from a project with multiple plates, a visual thumbnail picker lets you choose exactly which plate to copy.
@@ -56,7 +59,7 @@ Bambu Studio lets you copy individual objects between windows (`Ctrl+C` / `Ctrl+
 
 ### Install & Run (30 seconds)
 
-1. Download **`BambuStudioPlateBridge_v2.0.zip`** from the [Latest Release](https://github.com/icelanderus/bambu-studio-plate-bridge/releases/latest) and unzip it into any folder.
+1. Download **`BambuStudioPlateBridge_v2.1.zip`** from the [Latest Release](https://github.com/icelanderus/bambu-studio-plate-bridge/releases/latest) and unzip it into any folder.
 2. Double-click **`BambuStudioPlateBridge.exe`**.
    > **Note on Windows SmartScreen:** Because this is an unsigned open-source community tool, Windows may show a SmartScreen prompt on first launch. Click **More info → Run anyway**, or inspect the source code and run `build.bat` to compile `BambuStudioPlateBridge.exe` yourself.
 3. Open two **Bambu Studio** windows:

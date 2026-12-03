@@ -1,5 +1,5 @@
 ﻿========================================================================
-  BAMBU STUDIO PLATE BRIDGE v2.0
+  BAMBU STUDIO PLATE BRIDGE v2.1
   Copy & Paste Entire Build Plates Between Two Bambu Studio Windows
 ========================================================================
 
@@ -18,13 +18,18 @@ Bambu Studio:
 
   [ Copy Plate | Paste Plate | Clear ]
 
-It copies an entire build plate from Window 1 and pastes it into
+It clones an entire build plate from Window 1 and pastes it into
 Window 2 while preserving 100% of:
   - 3D meshes and multi-part assemblies
   - Exact plate coordinates and Bambu N x N grid layout
   - Multi-color painting (paint_color)
-  - Modifiers, negative parts, and per-object overrides
-  - Plate metadata and thumbnails
+  - Outer brim, brim width/gap, supports, infill, walls & print overrides
+  - Painted brim ears (brim_ear_points.txt, auto v0/v1 compatible)
+  - Variable layer height profiles (layer_heights_profile.txt)
+  - Per-layer custom G-code, pauses & filament swaps
+  - Filaments, colors & material profiles (e.g. PLA, PETG, TPU)
+  - Modifiers, negative parts, plate metadata and thumbnails
+  - Live animated loading progress bar for heavy multi-plate .3mf files
 
 ------------------------------------------------------------------------
 HOW TO USE
