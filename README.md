@@ -15,6 +15,10 @@
 
 ![Bambu Plate Bridge Demo](assets/demo.gif)
 
+### Multi-Plate → Multi-Plate (Visual Thumbnail Picker)
+
+![Bambu Plate Bridge Multi-Plate Picker Demo](assets/demo-multiplate.gif)
+
 </div>
 
 ---
