@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -119,7 +119,7 @@ public class BambuPlateBridge : Window
         Directory.CreateDirectory(ThumbsDir);
         Directory.CreateDirectory(BackupDir);
 
-        this.Title = "Bambu Plate Bridge";
+        this.Title = "Bambu Studio Plate Bridge";
         this.WindowStyle = WindowStyle.None;
         this.AllowsTransparency = true;
         this.Background = Brushes.Transparent;
@@ -1093,9 +1093,9 @@ public class BambuPlateBridge : Window
 
         Log("UIPI mismatch detected: targetPid=" + targetPid + " is elevated while BambuPlateBridge is not");
         var answer = MessageBox.Show(
-            "Bambu Studio is currently running as Administrator, so Windows blocks Bambu Plate Bridge from controlling or refreshing it.\n\n" +
-            "Restart Bambu Plate Bridge as Administrator now?",
-            "Bambu Plate Bridge — Elevation Required",
+            "Bambu Studio is currently running as Administrator, so Windows blocks Bambu Studio Plate Bridge from controlling or refreshing it.\n\n" +
+            "Restart Bambu Studio Plate Bridge as Administrator now?",
+            "Bambu Studio Plate Bridge — Elevation Required",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning
         );
@@ -1620,7 +1620,7 @@ public class BambuPlateBridge : Window
     private void SetupTrayIcon()
     {
         trayIcon = new Forms.NotifyIcon();
-        trayIcon.Text = "Bambu Plate Bridge (Copy/Paste Plates)";
+        trayIcon.Text = "Bambu Studio Plate Bridge (Copy/Paste Plates)";
         try
         {
             if (File.Exists(BambuExe))
@@ -1632,7 +1632,7 @@ public class BambuPlateBridge : Window
         trayIcon.Visible = true;
 
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add(IsCurrentProcessElevated() ? "Bambu Plate Bridge Active (Admin)" : "Bambu Plate Bridge Active", null, null).Enabled = false;
+        menu.Items.Add(IsCurrentProcessElevated() ? "Bambu Studio Plate Bridge Active (Admin)" : "Bambu Studio Plate Bridge Active", null, null).Enabled = false;
         menu.Items.Add(new Forms.ToolStripSeparator());
         if (!IsCurrentProcessElevated())
         {
@@ -1656,11 +1656,11 @@ public class BambuPlateBridge : Window
                 else
                 {
                     MessageBox.Show(
-                        "Bambu Plate Bridge v2.0\n\n" +
+                        "Bambu Studio Plate Bridge v2.0\n\n" +
                         "Created by Ilya Tsuprun in collaboration with Google Antigravity.\n\n" +
                         "MakerWorld: " + AuthorMakerWorldUrl + "\n" +
                         "LinkedIn: " + AuthorLinkedInUrl,
-                        "About Bambu Plate Bridge",
+                        "About Bambu Studio Plate Bridge",
                         MessageBoxButton.OK,
                         MessageBoxImage.Information
                     );
@@ -1669,7 +1669,7 @@ public class BambuPlateBridge : Window
             catch {}
         });
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Exit Bambu Plate Bridge", null, (s, e) => {
+        menu.Items.Add("Exit Bambu Studio Plate Bridge", null, (s, e) => {
             trayIcon.Visible = false;
             Application.Current.Shutdown();
         });

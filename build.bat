@@ -1,4 +1,4 @@
-@echo off
+﻿@echo off
 setlocal
 set CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
 set WPF=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\WPF
@@ -9,8 +9,8 @@ if not exist "%CSC%" (
     exit /b 1
 )
 
-echo Compiling BambuPlateBridge.exe...
-"%CSC%" /nologo /optimize+ /target:winexe /out:"%~dp0BambuPlateBridge.exe" ^
+echo Compiling BambuStudioPlateBridge.exe...
+"%CSC%" /nologo /optimize+ /target:winexe /out:"%~dp0BambuStudioPlateBridge.exe" ^
   /r:System.dll ^
   /r:System.Core.dll ^
   /r:System.Drawing.dll ^
@@ -21,13 +21,13 @@ echo Compiling BambuPlateBridge.exe...
   /r:"%WPF%\WindowsBase.dll" ^
   /r:"%WPF%\PresentationCore.dll" ^
   /r:"%WPF%\PresentationFramework.dll" ^
-  "%~dp0BambuPlateBridge.cs"
+  "%~dp0BambuStudioPlateBridge.cs"
 
 if errorlevel 1 (
-    echo Build failed! Make sure BambuPlateBridge.exe is closed first.
+    echo Build failed! Make sure BambuStudioPlateBridge.exe is closed first.
     pause
     exit /b 1
 )
 
-echo Build succeeded: %~dp0BambuPlateBridge.exe
+echo Build succeeded: %~dp0BambuStudioPlateBridge.exe
 pause
