@@ -1,0 +1,14 @@
+# Build outputs & release archives (distributed via GitHub Releases)
+*.exe
+*.zip
+*.pdb
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Backups & logs
+*.bak
+*.log
+*.tmp

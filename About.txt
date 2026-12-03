@@ -1,0 +1,44 @@
+========================================================================
+  BAMBU PLATE BRIDGE v2.0
+  Copy & Paste Entire Build Plates Between Two Bambu Studio Windows
+========================================================================
+
+Created, designed, and tested by Ilya Tsuprun
+in collaboration with Google Antigravity (AI coding assistant).
+
+GitHub:     https://github.com/icelanderus/bambu-plate-bridge
+MakerWorld: https://makerworld.com/en/@LLiyaTsiprio
+LinkedIn:   https://www.linkedin.com/in/ilya-tsuprun/
+
+------------------------------------------------------------------------
+WHAT IT DOES
+------------------------------------------------------------------------
+Bambu Plate Bridge adds a compact floating toolbar directly inside
+Bambu Studio:
+
+  [ Copy Plate | Paste Plate | Clear ]
+
+It copies an entire build plate from Window 1 and pastes it into
+Window 2 while preserving 100% of:
+  - 3D meshes and multi-part assemblies
+  - Exact plate coordinates and Bambu N x N grid layout
+  - Multi-color painting (paint_color)
+  - Modifiers, negative parts, and per-object overrides
+  - Plate metadata and thumbnails
+
+------------------------------------------------------------------------
+HOW TO USE
+------------------------------------------------------------------------
+1. Keep BambuPlateBridge.exe, plate_engine.py, and About.txt in the
+   same folder.
+2. Double-click BambuPlateBridge.exe.
+3. Open two Bambu Studio windows.
+4. In Window 1, click "Copy Plate" (pick a plate if there are multiple).
+5. Switch to Window 2 and click "Paste Plate".
+6. Window 2 refreshes in place with the pasted plate!
+
+Requirements: Windows 10/11 (64-bit), Bambu Studio, Python 3 in PATH.
+Automatic backups of target .3mf files are saved before every paste
+(Tray icon -> Open Backups Folder).
+
+License: MIT License (Copyright 2026 Ilya Tsuprun)
